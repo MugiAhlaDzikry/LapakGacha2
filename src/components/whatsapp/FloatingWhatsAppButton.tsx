@@ -9,11 +9,15 @@ import {
   Copy,
   ExternalLink,
   Loader2,
+  MessageSquare,
   QrCode,
   Send,
+  ShieldCheck,
   Sparkles,
+  User,
   X,
 } from "lucide-react";
+import { ChatMessage } from "@/lib/supabase/database.types";
 import {
   ADMIN_TELEGRAM_DISPLAY,
   ADMIN_TELEGRAM_PHONE,
@@ -33,9 +37,24 @@ import {
 } from "./WhatsAppQrCode";
 
 type ChannelTab = "whatsapp" | "telegram";
+type PanelMode = "chat" | "gateway";
+
+const CHAT_SESSION_STORAGE_KEY = "lapakgacha_chat_session_v1";
+
+function formatChatTime(iso: string) {
+  try {
+    return new Date(iso).toLocaleTimeString("id-ID", {
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
+}
 
 export function FloatingWhatsAppButton() {
   const [isOpen, setIsOpen] = useState(false);
+  const [panelMode, setPanelMode] = useState<PanelMode>("chat");
   const [activeChannel, setActiveChannel] = useState<ChannelTab>("whatsapp");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>(
     WHATSAPP_QUICK_TEMPLATES[0].id
@@ -44,6 +63,16 @@ export function FloatingWhatsAppButton() {
   const [buyerInvoice, setBuyerInvoice] = useState<string>("");
   const [copiedNumber, setCopiedNumber] = useState(false);
   const [copiedMessage, setCopiedMessage] = useState(false);
+
+  // Live Chat User <-> Admin state
+  const [chatSessionId, setChatSessionId] = useState<string>("");
+  const [chatUserName, setChatUserName] = useState<string>("");
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState<string>("");
+  const [isChatLoading, setIsChatLoading] = useState<boolean>(false);
+  const [isChatSending, setIsChatSending] = useState<boolean>(false);
+  const [chatError, setChatError] = useState<string | null>(null);
+  const chatEndRef = useRef<HTMLDivElement | null>(null);
 
   // In-app direct sending state (otomatis tanpa buka web)
   const [isSending, setIsSending] = useState(false);
@@ -132,6 +161,95 @@ export function FloatingWhatsAppButton() {
     setTimeout(() => setCopiedMessage(false), 2000);
   }
 
+  useEffect(() => {
+    try {
+      let sid = window.localStorage.getItem(CHAT_SESSION_STORAGE_KEY);
+      if (!sid) {
+        sid = `user-${Math.random().toString(36).slice(2, 10)}`;
+        window.localStorage.setItem(CHAT_SESSION_STORAGE_KEY, sid);
+      }
+      setChatSessionId(sid);
+    } catch {
+      setChatSessionId(`user-${Date.now()}`);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen || panelMode !== "chat" || !chatSessionId) return;
+
+    let cancelled = false;
+    async function fetchMessages(showLoading = false) {
+      if (showLoading) setIsChatLoading(true);
+      try {
+        const res = await fetch(
+          `/api/chat?session_id=${encodeURIComponent(chatSessionId)}`,
+          { cache: "no-store" }
+        );
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled && res.ok && Array.isArray(data.messages)) {
+          setChatMessages(data.messages);
+          setChatError(null);
+        }
+      } catch {
+        if (!cancelled) {
+          setChatError("Gagal memuat percakapan.");
+        }
+      } finally {
+        if (!cancelled && showLoading) setIsChatLoading(false);
+      }
+    }
+
+    fetchMessages(true);
+    const interval = setInterval(() => fetchMessages(false), 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [isOpen, panelMode, chatSessionId]);
+
+  useEffect(() => {
+    if (panelMode === "chat") {
+      chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [chatMessages, panelMode]);
+
+  async function handleSendChat(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = chatInput.trim();
+    if (!trimmed || !chatSessionId || isChatSending) return;
+
+    setIsChatSending(true);
+    setChatError(null);
+    const displayName =
+      chatUserName.trim() ||
+      (buyerPhone.trim() ? `Pembeli (${buyerPhone.trim()})` : "Pembeli");
+
+    try {
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session_id: chatSessionId,
+          sender_role: "user",
+          sender_name: displayName,
+          message: trimmed,
+          invoice_number: buyerInvoice.trim() || null,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.message) {
+        setChatMessages((prev) => [...prev, data.message as ChatMessage]);
+        setChatInput("");
+      } else {
+        setChatError(data?.error || "Gagal mengirim pesan.");
+      }
+    } catch {
+      setChatError("Gangguan koneksi saat mengirim pesan.");
+    } finally {
+      setIsChatSending(false);
+    }
+  }
+
   // Kirim otomatis langsung ke Admin tanpa diarahkan ke WhatsApp Web atau Telegram Web
   async function handleAutoSend(channelToUse: ChannelTab) {
     setIsSending(true);
@@ -145,6 +263,7 @@ export function FloatingWhatsAppButton() {
         body: JSON.stringify({
           action: "send_direct",
           channel: channelToUse,
+          session_id: chatSessionId || undefined,
           topic_id: selectedTemplateId,
           topic_label: activeTemplate.label,
           sender_phone: buyerPhone.trim(),
@@ -215,8 +334,170 @@ export function FloatingWhatsAppButton() {
               </button>
             </div>
 
-            {/* Scrollable Body - Semua form & opsi di-scroll mulus di sini */}
-            <div className="flex-1 overflow-y-auto p-4 space-y-3.5 overscroll-contain">
+            {/* Mode Switcher: Live Chat vs WhatsApp/Telegram */}
+            <div className="grid grid-cols-2 gap-1.5 border-b border-white/[0.08] bg-zinc-950/80 px-4 py-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setPanelMode("chat")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 font-heading text-xs font-bold transition-colors ${
+                  panelMode === "chat"
+                    ? "border-amber-500 bg-amber-500/15 text-amber-300"
+                    : "border-white/[0.08] bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                <MessageSquare className="h-3.5 w-3.5" />
+                <span>Live Chat Admin</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPanelMode("gateway")}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-1.5 font-heading text-xs font-bold transition-colors ${
+                  panelMode === "gateway"
+                    ? "border-emerald-500 bg-emerald-500/15 text-emerald-300"
+                    : "border-white/[0.08] bg-zinc-900 text-zinc-400 hover:text-zinc-200"
+                }`}
+              >
+                <WhatsAppGlyph className="h-3.5 w-3.5" />
+                <span>WhatsApp &amp; Telegram</span>
+              </button>
+            </div>
+
+            {panelMode === "chat" ? (
+              <div className="flex flex-1 flex-col overflow-hidden">
+                {/* Identitas Singkat User */}
+                <div className="grid grid-cols-2 gap-2 border-b border-white/[0.06] bg-zinc-950/60 px-4 py-2.5 shrink-0">
+                  <input
+                    type="text"
+                    placeholder="Nama / No. WA Anda"
+                    value={chatUserName}
+                    onChange={(e) => setChatUserName(e.target.value)}
+                    className="w-full rounded-lg border border-white/[0.1] bg-zinc-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    placeholder="No. Invoice (opsional)"
+                    value={buyerInvoice}
+                    onChange={(e) => setBuyerInvoice(e.target.value)}
+                    className="w-full rounded-lg border border-white/[0.1] bg-zinc-950 px-2.5 py-1.5 font-mono text-xs uppercase text-zinc-100 placeholder:text-zinc-600 focus:border-amber-500 focus:outline-none"
+                  />
+                </div>
+
+                {/* Kolom Percakapan User <-> Admin */}
+                <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-zinc-950/40 min-h-[260px] max-h-[360px]">
+                  {/* Sapaan awal dari Admin */}
+                  <div className="flex items-start gap-2">
+                    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
+                      <ShieldCheck className="h-3.5 w-3.5" />
+                    </div>
+                    <div className="max-w-[82%] rounded-xl rounded-tl-sm border border-white/[0.08] bg-zinc-900 px-3 py-2 text-xs text-zinc-200">
+                      <span className="block font-mono text-[10px] font-bold text-emerald-400 mb-0.5">
+                        Admin LapakGacha.id
+                      </span>
+                      <p className="leading-relaxed">
+                        Halo kak! Silakan kirim pertanyaan atau konfirmasi
+                        pesanan di sini. Percakapan ini terhubung langsung ke
+                        panel Admin.
+                      </p>
+                    </div>
+                  </div>
+
+                  {isChatLoading && chatMessages.length === 0 ? (
+                    <div className="flex items-center justify-center py-6 text-xs text-zinc-400 gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                      <span>Memuat percakapan...</span>
+                    </div>
+                  ) : (
+                    chatMessages.map((msg) => {
+                      const isUser = msg.sender_role === "user";
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex items-end gap-2 ${
+                            isUser ? "justify-end" : "justify-start"
+                          }`}
+                        >
+                          {!isUser && (
+                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/15 text-emerald-400">
+                              <ShieldCheck className="h-3.5 w-3.5" />
+                            </div>
+                          )}
+
+                          <div
+                            className={`max-w-[80%] rounded-xl px-3 py-2 text-xs ${
+                              isUser
+                                ? "rounded-br-sm border border-amber-500/30 bg-amber-500/15 text-zinc-100"
+                                : "rounded-bl-sm border border-white/[0.08] bg-zinc-900 text-zinc-100"
+                            }`}
+                          >
+                            <div className="mb-0.5 flex items-center justify-between gap-3">
+                              <span
+                                className={`font-mono text-[10px] font-bold ${
+                                  isUser ? "text-amber-300" : "text-emerald-400"
+                                }`}
+                              >
+                                {isUser ? msg.sender_name : "Admin LapakGacha.id"}
+                              </span>
+                              <span className="font-mono text-[10px] text-zinc-500">
+                                {formatChatTime(msg.created_at)}
+                              </span>
+                            </div>
+                            <p className="whitespace-pre-wrap leading-relaxed">
+                              {msg.message}
+                            </p>
+                            {msg.invoice_number && (
+                              <span className="mt-1 inline-block rounded bg-zinc-950/70 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                                {msg.invoice_number}
+                              </span>
+                            )}
+                          </div>
+
+                          {isUser && (
+                            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-amber-500/30 bg-amber-500/15 text-amber-300">
+                              <User className="h-3.5 w-3.5" />
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                  <div ref={chatEndRef} />
+                </div>
+
+                {chatError && (
+                  <div className="border-t border-rose-500/30 bg-rose-500/10 px-4 py-1.5 text-[11px] text-rose-300">
+                    {chatError}
+                  </div>
+                )}
+
+                {/* Input Kirim Pesan */}
+                <form
+                  onSubmit={handleSendChat}
+                  className="flex items-center gap-2 border-t border-white/[0.08] bg-[#121215] p-3 shrink-0"
+                >
+                  <input
+                    type="text"
+                    placeholder="Tulis pesan ke Admin..."
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    className="flex-1 min-h-[40px] rounded-lg border border-white/[0.12] bg-zinc-950 px-3 py-2 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-amber-500 focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={isChatSending || !chatInput.trim()}
+                    className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg bg-amber-500 px-3.5 py-2 font-heading text-xs font-bold text-zinc-950 transition-colors hover:bg-amber-400 disabled:opacity-50"
+                  >
+                    {isChatSending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                    <span>Kirim</span>
+                  </button>
+                </form>
+              </div>
+            ) : (
+              /* Scrollable Body - Semua form & opsi di-scroll mulus di sini */
+              <div className="flex-1 overflow-y-auto p-4 space-y-3.5 overscroll-contain">
               {/* TAB PILIHAN CHANNEL: WHATSAPP VS TELEGRAM */}
               <div className="space-y-1.5">
                 <span className="block font-mono text-[10px] font-bold uppercase tracking-wider text-zinc-300">
@@ -555,6 +836,7 @@ export function FloatingWhatsAppButton() {
                 </Link>
               </div>
             </div>
+            )}
           </div>
         </div>
       )}

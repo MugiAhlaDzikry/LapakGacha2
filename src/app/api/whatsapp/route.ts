@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { addChatMessage } from "@/lib/chat-store";
 import {
   ADMIN_TELEGRAM_PHONE,
   ADMIN_WHATSAPP_INTL,
@@ -80,6 +81,10 @@ export async function POST(request: NextRequest) {
       typeof body?.custom_message === "string"
         ? body.custom_message.trim()
         : undefined;
+    const sessionId =
+      typeof body?.session_id === "string" && body.session_id.trim()
+        ? body.session_id.trim()
+        : undefined;
 
     const formattedMessage =
       typeof body?.formatted_message === "string" &&
@@ -99,11 +104,24 @@ export async function POST(request: NextRequest) {
       const activeTopic = WHATSAPP_QUICK_TEMPLATES.find((t) => t.id === topicId);
       const resolvedTopicLabel =
         topicLabel || activeTopic?.label || "Pesan Bantuan / Konfirmasi";
+      const resolvedSessionId =
+        sessionId ||
+        (senderPhone ? `wa-${senderPhone.replace(/\D/g, "")}` : "wa-direct");
+      const messageWithSid = `${formattedMessage}\n\n[SID:${resolvedSessionId}]`;
+
+      // Simpan pesan ke riwayat Live Chat agar langsung terlihat di kolom percakapan
+      await addChatMessage({
+        session_id: resolvedSessionId,
+        sender_role: "user",
+        sender_name: senderPhone ? `Pembeli (${senderPhone})` : "Pembeli (WA)",
+        message: formattedMessage,
+        invoice_number: invoiceNumber || null,
+      }).catch(() => {});
 
       if (channel === "whatsapp") {
         // 1. Coba kirim via WhatsApp Gateway (Fonnte jika ada token)
         const waResult = await sendDirectWhatsAppNotification({
-          formattedMessage,
+          formattedMessage: messageWithSid,
           topicLabel: resolvedTopicLabel,
           invoiceNumber,
           senderPhone,
@@ -113,7 +131,7 @@ export async function POST(request: NextRequest) {
 
         // 2. Selalu teruskan salinan pesan ke Telegram Bot Admin agar Admin pasti menerima notifikasi instan di HP
         const tgForwardResult = await sendDirectTelegramNotification({
-          formattedMessage,
+          formattedMessage: messageWithSid,
           topicLabel: `[WhatsApp Admin] ${resolvedTopicLabel}`,
           invoiceNumber,
           senderPhone,

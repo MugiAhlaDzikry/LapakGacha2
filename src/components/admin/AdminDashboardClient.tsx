@@ -15,6 +15,7 @@ import {
   KeyRound,
   LayoutDashboard,
   LogOut,
+  MessageSquare,
   Package,
   ReceiptText,
   RefreshCw,
@@ -37,13 +38,15 @@ import { AdminTransactionsTab } from "./AdminTransactionsTab";
 import { AdminGamesTab } from "./AdminGamesTab";
 import { AdminDenominationsTab } from "./AdminDenominationsTab";
 import { AdminPaymentChannelsTab } from "./AdminPaymentChannelsTab";
+import { AdminChatTab } from "./AdminChatTab";
 
 export type AdminTabKey =
   | "overview"
   | "transactions"
   | "games"
   | "denominations"
-  | "channels";
+  | "channels"
+  | "chat";
 
 interface AdminDashboardClientProps {
   initialData: {
@@ -639,6 +642,19 @@ export function AdminDashboardClient({
                 {paymentChannels.length}
               </span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setActiveTab("chat")}
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                activeTab === "chat"
+                  ? "border-emerald-500 bg-emerald-500/[0.12] text-emerald-400"
+                  : "border-white/[0.08] bg-zinc-950 text-zinc-300 hover:border-white/20"
+              }`}
+            >
+              <MessageSquare className="h-4 w-4" />
+              <span>Live Chat User</span>
+            </button>
           </div>
         </div>
       </div>
@@ -786,6 +802,8 @@ export function AdminDashboardClient({
             }
           />
         )}
+
+        {activeTab === "chat" && <AdminChatTab />}
       </div>
 
       {/* Modal Status & Setup SQL Supabase */}

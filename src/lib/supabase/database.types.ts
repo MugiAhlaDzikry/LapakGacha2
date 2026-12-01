@@ -97,3 +97,15 @@ export interface SupabaseIntegrationStatus {
   };
 }
 
+export type ChatSenderRole = "user" | "admin";
+
+export interface ChatMessage {
+  id: string;
+  session_id: string;
+  sender_role: ChatSenderRole;
+  sender_name: string;
+  message: string;
+  invoice_number?: string | null;
+  created_at: string;
+}
+

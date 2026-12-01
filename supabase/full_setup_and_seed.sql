@@ -116,6 +116,35 @@ begin
   end if;
 end $$;
 
+-- 5. Tabel Live Chat Percakapan Admin & User
+create table if not exists public.chat_messages (
+  id uuid default gen_random_uuid() primary key,
+  session_id text not null,
+  sender_role text not null check (sender_role in ('user', 'admin')),
+  sender_name text not null,
+  message text not null,
+  invoice_number text,
+  created_at timestamptz default now()
+);
+
+create index if not exists idx_chat_messages_session_id
+  on public.chat_messages (session_id, created_at asc);
+
+alter table public.chat_messages enable row level security;
+
+drop policy if exists "Allow full access to chat_messages" on public.chat_messages;
+create policy "Allow full access to chat_messages" on public.chat_messages for all using (true) with check (true);
+
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime' and schemaname = 'public' and tablename = 'chat_messages'
+  ) then
+    alter publication supabase_realtime add table public.chat_messages;
+  end if;
+end $$;
+
 -- ============================================================================
 -- SEED DATA AWAL (GAMES, DENOMINATIONS, PAYMENT CHANNELS, SAMPLE TRANSACTIONS)
 -- ============================================================================
