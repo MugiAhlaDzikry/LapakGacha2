@@ -10,10 +10,10 @@ export function Footer() {
           <div className="md:col-span-6 space-y-3 text-left">
             <div className="flex items-center gap-2.5">
               <div className="flex h-7 w-7 items-center justify-center rounded border border-amber-500/40 bg-amber-500/10 font-mono text-xs font-bold text-amber-400">
-                KR
+                LG
               </div>
               <span className="font-heading text-base font-extrabold tracking-tight text-zinc-50">
-                KRONOS<span className="text-amber-500">.GG</span>
+                LapakGacha<span className="text-amber-500">.id</span>
               </span>
             </div>
             <p className="max-w-md text-xs leading-relaxed text-zinc-400">
@@ -115,7 +115,7 @@ export function Footer() {
 
         <div className="mt-8 flex flex-col items-start justify-between gap-2 border-t border-white/[0.08] pt-6 text-left text-xs text-zinc-400 sm:flex-row sm:items-center">
           <p className="tabular-nums">
-            &copy; 2026 KRONOS.GG Digital Fulfillment. Seluruh hak cipta merek game milik masing-masing penerbit resmi.
+            &copy; 2026 LapakGacha.id Digital Fulfillment. Seluruh hak cipta merek game milik masing-masing penerbit resmi.
           </p>
           <p className="font-mono text-[11px] text-zinc-400 tabular-nums">
             SLA Pengiriman: 1-3 Detik (Realtime Webhook)

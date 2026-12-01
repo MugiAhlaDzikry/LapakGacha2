@@ -33,11 +33,11 @@ export function Navbar() {
               className="group flex min-h-[44px] items-center gap-2.5 focus:outline-none"
             >
               <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-amber-500/40 bg-amber-500/10 font-mono text-sm font-bold text-amber-400 transition-colors group-hover:border-amber-500">
-                KR
+                LG
               </div>
               <div className="flex flex-col text-left">
                 <span className="font-heading text-base font-extrabold tracking-tight text-zinc-50">
-                  KRONOS<span className="text-amber-500">.GG</span>
+                  LapakGacha<span className="text-amber-500">.id</span>
                 </span>
                 <div className="flex items-center gap-1.5">
                   <span

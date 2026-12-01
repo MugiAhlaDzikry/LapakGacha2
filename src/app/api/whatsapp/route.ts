@@ -121,11 +121,26 @@ export async function POST(request: NextRequest) {
           targetUserId,
         });
 
+        const isSuccess = waResult.ok || tgForwardResult.ok;
+
+        let userFriendlyMsg = "";
+        if (waResult.ok) {
+          if (waResult.isSelfSend) {
+            userFriendlyMsg = `Pesan terkirim ke WhatsApp Gateway (${waResult.target}) & notifikasi instan masuk ke Telegram Admin! (Pesan WhatsApp masuk ke ruang chat "Message Yourself / Kontak Sendiri").`;
+          } else {
+            userFriendlyMsg = `Pesan berhasil dikirim ke WhatsApp Admin (${waResult.target}) dan Telegram Bot Admin!`;
+          }
+        } else if (tgForwardResult.ok) {
+          userFriendlyMsg = `Pesan berhasil diteruskan ke Telegram Bot Admin (@Sukijem_bot)! (Gateway WhatsApp: ${waResult.error || "Gagal"}).`;
+        } else {
+          userFriendlyMsg = `Gagal mengirim pesan otomatis: ${waResult.error || "Kendala gateway"}. Silakan gunakan tombol Buka WhatsApp Langsung.`;
+        }
+
         return NextResponse.json({
-          success: true,
+          success: isSuccess,
           channel: "whatsapp",
-          message: `Pesan berhasil dikirim otomatis ke sistem Admin (${ADMIN_WHATSAPP_RAW})! Notifikasi instan diteruskan ke bot Admin.`,
-          destination: ADMIN_WHATSAPP_RAW,
+          message: userFriendlyMsg,
+          destination: waResult.target || ADMIN_WHATSAPP_RAW,
           formatted_message: formattedMessage,
           result: waResult,
           telegram_forward: tgForwardResult,
@@ -143,9 +158,11 @@ export async function POST(request: NextRequest) {
       });
 
       return NextResponse.json({
-        success: true,
+        success: directResult.ok,
         channel: "telegram",
-        message: "Pesan berhasil dikirim otomatis ke Telegram Admin!",
+        message: directResult.ok
+          ? "Pesan berhasil dikirim otomatis ke Telegram Admin (@Sukijem_bot)!"
+          : `Gagal mengirim ke Telegram Admin: ${directResult.error || "Periksa token bot"}`,
         destination: "@Sukijem_bot",
         admin_number: ADMIN_WHATSAPP_RAW,
         formatted_message: formattedMessage,

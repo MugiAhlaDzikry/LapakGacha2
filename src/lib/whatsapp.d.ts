@@ -74,4 +74,15 @@ export function sendDirectWhatsAppNotification(params: {
   senderPhone?: string;
   gameName?: string;
   targetUserId?: string;
-}): Promise<{ ok: boolean; provider?: string; destination?: string; note?: string; error?: string; result?: any }>;
+}): Promise<{
+  ok: boolean;
+  provider?: string;
+  destination?: string;
+  target?: string;
+  isSelfSend?: boolean;
+  process?: string;
+  detail?: string;
+  note?: string;
+  error?: string;
+  result?: any;
+}>;

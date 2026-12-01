@@ -6,9 +6,9 @@ import { AdminDashboardClient } from "@/components/admin/AdminDashboardClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Command Center Admin | KRONOS.GG",
+  title: "Command Center Admin | LapakGacha.id",
   description:
-    "Panel Administrasi & Manajemen Katalog Game, Produk SKU, Metode Pembayaran, dan Transaksi KRONOS.GG",
+    "Panel Administrasi & Manajemen Katalog Game, Produk SKU, Metode Pembayaran, dan Transaksi LapakGacha.id",
 };
 
 export default async function AdminPage() {

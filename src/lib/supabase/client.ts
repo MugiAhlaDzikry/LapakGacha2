@@ -2,9 +2,9 @@ import { createBrowserClient } from "@supabase/ssr";
 import { createClient as createSupabaseJsClient } from "@supabase/supabase-js";
 
 export const DEFAULT_SUPABASE_URL =
-  "https://eyizuvrucdjpxfyygynw.supabase.co";
+  "https://eahunagulhythwyxzabx.supabase.co";
 export const DEFAULT_SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_HmwrvSx2wWmlfLmThExubA_vIFOaWWh";
+  "sb_publishable_PpxlE7tfiHpNnsPnm6Gsig_nOd-aPJA";
 
 export function getSupabaseConfig(): { url: string; key: string } {
   const envUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;

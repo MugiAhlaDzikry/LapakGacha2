@@ -5,8 +5,8 @@ import { ADMIN_WHATSAPP_RAW } from "@/lib/whatsapp";
 import { WhatsAppAdminHub } from "@/components/whatsapp/WhatsAppAdminHub";
 
 export const metadata: Metadata = {
-  title: `Barcode WhatsApp & Telegram Admin (${ADMIN_WHATSAPP_RAW}) | KRONOS.GG`,
-  description: `Pindai barcode QR WhatsApp atau Telegram Admin resmi KRONOS.GG (${ADMIN_WHATSAPP_RAW}) lengkap dengan pesan template otomatis untuk pembeli.`,
+  title: `Barcode WhatsApp & Telegram Admin (${ADMIN_WHATSAPP_RAW}) | LapakGacha.id`,
+  description: `Pindai barcode QR WhatsApp atau Telegram Admin resmi LapakGacha.id (${ADMIN_WHATSAPP_RAW}) lengkap dengan pesan template otomatis untuk pembeli.`,
 };
 
 interface WhatsAppPageProps {

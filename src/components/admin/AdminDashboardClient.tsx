@@ -222,7 +222,8 @@ export function AdminDashboardClient({
     e.preventDefault();
     setAuthError(null);
     if (
-      emailInput.trim().toLowerCase() === "admin@kronos.gg" &&
+      (emailInput.trim().toLowerCase() === "admin@kronos.gg" ||
+        emailInput.trim().toLowerCase() === "admin@lapakgacha.id") &&
       passwordInput === "kronos2026"
     ) {
       try {
@@ -363,7 +364,7 @@ export function AdminDashboardClient({
                   RESTRICTED CONSOLE
                 </span>
                 <h1 className="font-heading text-base font-extrabold tracking-tight text-zinc-50">
-                  KRONOS.GG ADMIN PANEL
+                  LapakGacha.id ADMIN PANEL
                 </h1>
               </div>
             </div>
@@ -461,7 +462,7 @@ export function AdminDashboardClient({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-amber-400">
-                    KRONOS COMMAND CENTER // ROOT CONSOLE
+                    LAPAKGACHA COMMAND CENTER // ROOT CONSOLE
                   </span>
                   {supabaseStatus.schemaReady ? (
                     <span className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-400">

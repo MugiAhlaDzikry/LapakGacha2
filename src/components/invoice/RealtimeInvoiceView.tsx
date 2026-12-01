@@ -141,7 +141,7 @@ export function RealtimeInvoiceView({
 
       await res.json().catch(() => ({}));
       setDirectNotifySuccess(
-        "Notifikasi invoice berhasil dikirimkan langsung ke Telegram Admin KRONOS.GG! Admin akan segera mengecek status pesanan Anda."
+        "Notifikasi invoice berhasil dikirimkan langsung ke Telegram Admin LapakGacha.id! Admin akan segera mengecek status pesanan Anda."
       );
     } catch {
       setDirectNotifySuccess(

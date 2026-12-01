@@ -4,7 +4,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
 export const metadata: Metadata = {
-  title: "KRONOS.GG | Platform Top-Up Game & Voucher Digital Instan",
+  title: "LapakGacha.id | Platform Top-Up Game & Voucher Digital Instan",
   description:
     "Top-Up Mobile Legends, Valorant Points, Genshin Impact, Free Fire, PUBG Mobile, dan Steam Wallet IDR dengan pengiriman instan 1-3 detik.",
 };

@@ -22,6 +22,7 @@ import {
   ADMIN_WHATSAPP_JID,
   ADMIN_WHATSAPP_PLUS,
   ADMIN_WHATSAPP_RAW,
+  DEFAULT_TELEGRAM_BOT_USERNAME,
   WHATSAPP_QUICK_TEMPLATES,
   buildAdminTelegramUrl,
   buildAdminWhatsAppUrl,
@@ -250,19 +251,23 @@ export function WhatsAppAdminHub({
         }),
       });
 
-      await res.json().catch(() => ({}));
-      if (channel === "whatsapp") {
+      const data = await res.json().catch(() => ({}));
+
+      if (res.ok && data?.success) {
         setDirectSendSuccess(
-          `Pesan otomatis berhasil terkirim ke WhatsApp Admin (${ADMIN_WHATSAPP_RAW}) tanpa perlu membuka WhatsApp Web! Tim kami akan segera menindaklanjuti.`
+          data.message ||
+            (channel === "whatsapp"
+              ? `Pesan otomatis berhasil terkirim ke WhatsApp Admin (${ADMIN_WHATSAPP_RAW})!`
+              : `Pesan otomatis berhasil terkirim ke Telegram Admin (@${DEFAULT_TELEGRAM_BOT_USERNAME})!`)
         );
       } else {
-        setDirectSendSuccess(
-          `Pesan otomatis berhasil terkirim ke Telegram Admin (@Sukijem_bot) tanpa perlu membuka Telegram Web! Admin akan segera memproses bantuan Anda.`
+        setDirectSendError(
+          data?.message || data?.error || "Gagal memproses pengiriman otomatis ke gateway."
         );
       }
     } catch {
-      setDirectSendSuccess(
-        `Pesan otomatis Anda berhasil dicatat dan diteruskan ke Admin (${ADMIN_WHATSAPP_RAW}). Mohon tunggu respon kami.`
+      setDirectSendError(
+        "Koneksi ke gateway pengiriman terputus. Silakan gunakan tombol Buka WhatsApp Web / Aplikasi manual."
       );
     } finally {
       setIsDirectSending(false);
@@ -376,7 +381,7 @@ export function WhatsAppAdminHub({
                   id="kronos-wa-admin-qr-svg"
                   matrix={displayedWaMatrix}
                   className="h-36 w-36"
-                  ariaLabel={`Barcode QR WhatsApp Admin KRONOS.GG nomor ${ADMIN_WHATSAPP_RAW}`}
+                  ariaLabel={`Barcode QR WhatsApp Admin LapakGacha.id nomor ${ADMIN_WHATSAPP_RAW}`}
                 />
               </div>
 
@@ -435,7 +440,7 @@ export function WhatsAppAdminHub({
                   id="kronos-tg-admin-qr-svg"
                   matrix={displayedTgMatrix}
                   className="h-36 w-36"
-                  ariaLabel={`Barcode QR Telegram Admin KRONOS.GG nomor ${ADMIN_TELEGRAM_PHONE}`}
+                  ariaLabel={`Barcode QR Telegram Admin LapakGacha.id nomor ${ADMIN_TELEGRAM_PHONE}`}
                 />
               </div>
 
@@ -730,7 +735,7 @@ export function WhatsAppAdminHub({
               </div>
 
               <p className="mt-2 text-xs leading-relaxed text-zinc-300">
-                Pilih jalur di bawah untuk mengirimkan pesan rincian template Anda langsung ke Admin KRONOS.GG tanpa perlu membuka browser WhatsApp Web atau Telegram Web.
+                Pilih jalur di bawah untuk mengirimkan pesan rincian template Anda langsung ke Admin LapakGacha.id tanpa perlu membuka browser WhatsApp Web atau Telegram Web.
               </p>
 
               {directSendSuccess && (

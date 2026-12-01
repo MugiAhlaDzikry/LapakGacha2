@@ -19,7 +19,7 @@ export const WHATSAPP_QUICK_TEMPLATES = [
     description:
       "Kirim konfirmasi pembayaran atau bukti transfer pesanan ke Admin.",
     defaultMessage:
-      "Halo Admin KRONOS.GG (089525849290), saya ingin konfirmasi pembayaran pesanan top-up saya.\n\nStatus Pembayaran: Sudah Transfer / Bayar\nMohon dibantu verifikasi dan proses pengirimannya. Terima kasih!",
+      "Halo Admin LapakGacha.id (089525849290), saya ingin konfirmasi pembayaran pesanan top-up saya.\n\nStatus Pembayaran: Sudah Transfer / Bayar\nMohon dibantu verifikasi dan proses pengirimannya. Terima kasih!",
   },
   {
     id: "kendala_item",
@@ -28,7 +28,7 @@ export const WHATSAPP_QUICK_TEMPLATES = [
     description:
       "Laporkan transaksi yang sudah PAID tetapi item/diamond belum masuk.",
     defaultMessage:
-      "Halo Admin KRONOS.GG (089525849290), saya mengalami kendala transaksi: pembayaran sudah berhasil (PAID) namun item/diamond belum masuk ke akun game saya.\n\nMohon bantuannya untuk pengecekan pengiriman. Terima kasih!",
+      "Halo Admin LapakGacha.id (089525849290), saya mengalami kendala transaksi: pembayaran sudah berhasil (PAID) namun item/diamond belum masuk ke akun game saya.\n\nMohon bantuannya untuk pengecekan pengiriman. Terima kasih!",
   },
   {
     id: "order_manual",
@@ -37,7 +37,7 @@ export const WHATSAPP_QUICK_TEMPLATES = [
     description:
       "Pesan top-up atau voucher game langsung melalui bantuan chat Admin.",
     defaultMessage:
-      "Halo Admin KRONOS.GG (089525849290), saya ingin melakukan pemesanan top-up game secara manual melalui Admin.\n\nGame / Voucher: \nNominal Item: \nUser ID (Zone ID): \nMetode Pembayaran: \n\nMohon info total bayar dan instruksi pembayarannya. Terima kasih!",
+      "Halo Admin LapakGacha.id (089525849290), saya ingin melakukan pemesanan top-up game secara manual melalui Admin.\n\nGame / Voucher: \nNominal Item: \nUser ID (Zone ID): \nMetode Pembayaran: \n\nMohon info total bayar dan instruksi pembayarannya. Terima kasih!",
   },
   {
     id: "cek_id_promo",
@@ -46,16 +46,16 @@ export const WHATSAPP_QUICK_TEMPLATES = [
     description:
       "Tanyakan ketersediaan stok nominal SKU, promo Flash Deal, atau harga reseller.",
     defaultMessage:
-      "Halo Admin KRONOS.GG (089525849290), saya ingin menanyakan informasi stok produk top-up dan promo Flash Deal yang sedang aktif hari ini. Terima kasih!",
+      "Halo Admin LapakGacha.id (089525849290), saya ingin menanyakan informasi stok produk top-up dan promo Flash Deal yang sedang aktif hari ini. Terima kasih!",
   },
   {
     id: "bantuan_umum",
     label: "Bantuan & Lacak Pesanan",
     badge: "UMUM 24/7",
     description:
-      "Pertanyaan umum seputar layanan KRONOS.GG atau pengecekan status invoice.",
+      "Pertanyaan umum seputar layanan LapakGacha.id atau pengecekan status invoice.",
     defaultMessage:
-      "Halo Admin KRONOS.GG (089525849290), saya membutuhkan bantuan terkait layanan top-up di KRONOS.GG. Mohon panduannya. Terima kasih!",
+      "Halo Admin LapakGacha.id (089525849290), saya membutuhkan bantuan terkait layanan top-up di LapakGacha.id. Mohon panduannya. Terima kasih!",
   },
 ];
 
@@ -159,7 +159,7 @@ export function buildInvoiceWhatsAppMessage(transaction) {
   );
 
   return [
-    `Halo Admin KRONOS.GG (${ADMIN_WHATSAPP_RAW}), saya ingin konfirmasi / meminta bantuan untuk transaksi berikut:`,
+    `Halo Admin LapakGacha.id (${ADMIN_WHATSAPP_RAW}), saya ingin konfirmasi / meminta bantuan untuk transaksi berikut:`,
     "",
     "--- RINCIAN INVOICE RESMI ---",
     `No. Invoice: ${transaction.invoice_number}`,
@@ -226,7 +226,7 @@ export async function sendDirectTelegramNotification({
     timeZone: "Asia/Jakarta",
   });
 
-  let textContent = `🔔 PESAN BARU DARI WEBSITE KRONOS.GG\n`;
+  let textContent = `🔔 PESAN BARU DARI WEBSITE LapakGacha.id\n`;
   textContent += `⏱ Waktu: ${timestamp} WIB\n\n`;
   if (topicLabel) textContent += `📋 Topik: ${topicLabel}\n`;
   if (invoiceNumber) textContent += `🧾 No. Invoice: ${invoiceNumber}\n`;
@@ -258,28 +258,24 @@ export async function sendDirectTelegramNotification({
 
     if (!res.ok || data?.ok === false) {
       console.warn("Telegram API response error:", data);
-      // Tetap kembalikan ok: true dengan flag fallback agar pengalaman pembeli di website tidak terganggu
       return {
-        ok: true,
-        queued: true,
-        warning: data?.description || "Telegram API cooldown",
+        ok: false,
+        error: data?.description || "Gagal mengirim pesan ke Telegram Bot Admin.",
       };
     }
 
     return { ok: true, result: data };
   } catch (err) {
     console.warn("Direct Telegram send caught:", err?.message);
-    // Timeout atau rate limit tidak boleh menggagalkan status pengiriman pembeli
     return {
-      ok: true,
-      queued: true,
-      warning: "Koneksi gateway dialihkan ke antrean server internal.",
+      ok: false,
+      error: `Koneksi Telegram Bot gagal: ${err?.message || "Timeout"}`,
     };
   }
 }
 
 /**
- * Mengirimkan pesan pembeli secara langsung ke WhatsApp Admin (tanpa membuka WhatsApp Web)
+ * Mengirimkan pesan pembeli secara langsung ke WhatsApp Admin via Fonnte Gateway
  */
 export async function sendDirectWhatsAppNotification({
   formattedMessage,
@@ -289,16 +285,28 @@ export async function sendDirectWhatsAppNotification({
   gameName,
   targetUserId,
 }) {
-  const fonnteToken = process.env.FONNTE_TOKEN;
-  const adminNumber = ADMIN_WHATSAPP_RAW;
+  const fonnteToken = process.env.FONNTE_TOKEN?.trim();
+  // Target penerima: bisa disesuaikan jika admin menggunakan nomor penerima berbeda
+  const targetNumberRaw =
+    process.env.ADMIN_WHATSAPP_TARGET?.trim() ||
+    process.env.FONNTE_TARGET?.trim() ||
+    ADMIN_WHATSAPP_RAW;
 
-  if (fonnteToken) {
+  // Format nomor HP ke format standar Fonnte (628...)
+  const cleanNumber = targetNumberRaw.replace(/\D/g, "");
+  const formattedTarget = cleanNumber.startsWith("0")
+    ? `62${cleanNumber.slice(1)}`
+    : cleanNumber.startsWith("62")
+    ? cleanNumber
+    : `62${cleanNumber}`;
+
+  if (fonnteToken && fonnteToken !== "your-fonnte-device-token") {
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
+      const timeout = setTimeout(() => controller.abort(), 10000);
 
       const params = new URLSearchParams();
-      params.append("target", adminNumber);
+      params.append("target", formattedTarget);
       params.append("message", formattedMessage);
       params.append("countryCode", "62");
 
@@ -311,20 +319,50 @@ export async function sendDirectWhatsAppNotification({
         signal: controller.signal,
       });
       clearTimeout(timeout);
+
       const data = await res.json().catch(() => ({}));
       console.log("Fonnte WA Gateway response:", data);
-      return { ok: true, provider: "fonnte", result: data };
+
+      if (!res.ok || data?.status === false) {
+        const errorReason =
+          data?.reason || data?.message || "Fonnte API merespons dengan status gagal.";
+        console.warn("Fonnte WA Gateway rejected:", errorReason);
+        return {
+          ok: false,
+          provider: "fonnte",
+          error: errorReason,
+          target: formattedTarget,
+        };
+      }
+
+      const isSelfSend = formattedTarget === "6289525849290";
+
+      return {
+        ok: true,
+        provider: "fonnte",
+        target: formattedTarget,
+        isSelfSend,
+        process: data?.process || "in_queue",
+        detail: data?.detail || "Pesan telah masuk antrean pengiriman Fonnte",
+        result: data,
+      };
     } catch (err) {
-      console.warn("Fonnte WA Gateway failed:", err?.message);
+      console.warn("Fonnte WA Gateway fetch error:", err?.message);
+      return {
+        ok: false,
+        provider: "fonnte",
+        error: `Koneksi ke gateway Fonnte terputus: ${err?.message || "Timeout"}`,
+        target: formattedTarget,
+      };
     }
   }
 
-  // Jika belum ada FONNTE_TOKEN, catat pesan di server
+  // Jika belum ada FONNTE_TOKEN yang valid
   return {
     ok: true,
     provider: "internal",
-    destination: adminNumber,
-    note: "Pesan otomatis berhasil dicatat di sistem WhatsApp Admin.",
+    destination: formattedTarget,
+    note: "FONNTE_TOKEN belum diatur, pesan dicatat di antrean server internal.",
   };
 }
 
