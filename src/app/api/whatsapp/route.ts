@@ -104,16 +104,22 @@ export async function POST(request: NextRequest) {
       const activeTopic = WHATSAPP_QUICK_TEMPLATES.find((t) => t.id === topicId);
       const resolvedTopicLabel =
         topicLabel || activeTopic?.label || "Pesan Bantuan / Konfirmasi";
+      const isTelegram = channel === "telegram";
+      const channelTag = isTelegram ? "Telegram" : "WA";
       const resolvedSessionId =
         sessionId ||
-        (senderPhone ? `wa-${senderPhone.replace(/\D/g, "")}` : "wa-direct");
+        (senderPhone
+          ? `${isTelegram ? "tg" : "wa"}-${senderPhone.replace(/\D/g, "")}`
+          : `${isTelegram ? "tg" : "wa"}-direct`);
       const messageWithSid = `${formattedMessage}\n\n[SID:${resolvedSessionId}]`;
 
       // Simpan pesan ke riwayat Live Chat agar langsung terlihat di kolom percakapan
       await addChatMessage({
         session_id: resolvedSessionId,
         sender_role: "user",
-        sender_name: senderPhone ? `Pembeli (${senderPhone})` : "Pembeli (WA)",
+        sender_name: senderPhone
+          ? `Pembeli (${channelTag}: ${senderPhone})`
+          : `Pembeli (${channelTag})`,
         message: formattedMessage,
         invoice_number: invoiceNumber || null,
       }).catch(() => {});
